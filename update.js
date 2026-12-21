@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   const VERSION_KEY = 'stamply-last-version';
-  const APP_VERSION = '1.1.0';
+  const APP_VERSION = '1.2.0';
   const CHECK_INTERVAL = 30 * 60 * 1000;
   let currentVersion = null;
   let updatePending = false;
@@ -13,7 +13,8 @@
 
   function showNews(info) {
     currentVersion = info;
-    byId('versionLabel').textContent = info.version;
+    byId('headerVersion').textContent = 'v' + APP_VERSION;
+    byId('footerVersion').textContent = 'v' + APP_VERSION;
     byId('newsVersion').textContent = `Versione ${info.version} · ${info.released}`;
     const list = byId('newsItems');
     list.replaceChildren();
@@ -66,7 +67,8 @@
       const info = await response.json();
       if (info.version !== APP_VERSION || !Array.isArray(info.changes)) { checkForUpdate(); return; }
       currentVersion = info;
-      byId('versionLabel').textContent = info.version;
+      byId('headerVersion').textContent = 'v' + APP_VERSION;
+    byId('footerVersion').textContent = 'v' + APP_VERSION;
       if (localStorage.getItem(VERSION_KEY) !== info.version) showNews(info);
     } catch (_) { /* L'archivio rimane disponibile anche offline. */ }
   }

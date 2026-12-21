@@ -8,7 +8,7 @@ Archivio personale per francobolli, utilizzabile anche offline come PWA. I dati 
 - Ordinamento per data di inserimento, nome, anno e valore; vista griglia o lista.
 - Foto fronte e retro, scegliendo file o fotocamera del telefono, compresse sul dispositivo, con anteprima nel modulo.
 - Backup e ripristino JSON; esportazione CSV senza fotografie.
-- Aggiornamenti automatici della PWA e schermata delle novità al cambio versione.
+- Aggiornamenti automatici della PWA, versione visibile nell’intestazione e nel piè di pagina, novità consultabili dal pulsante dedicato.
 
 ## Pubblicazione su GitHub Pages
 Caricare `index.html`, `app.js`, `sw.js`, `manifest.json` e `icon.svg` nella radice del repository, poi abilitare Pages dal branch scelto e cartella `/ (root)`. Estrarre lo ZIP prima di caricare i file. Per installarla su iPhone aprire l’URL in Safari e selezionare Condividi → Aggiungi alla schermata Home.
