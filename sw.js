@@ -1,4 +1,4 @@
-const CACHE_NAME = 'stamply-v7';
+const CACHE_NAME = 'stamply-v8';
 const ASSETS = ['./', './index.html', './app.js', './update.js', './version.json', './manifest.json', './icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)));

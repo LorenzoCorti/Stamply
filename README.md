@@ -3,11 +3,11 @@
 Archivio personale per francobolli, utilizzabile anche offline come PWA. I dati e le immagini restano nel browser del dispositivo tramite IndexedDB.
 
 ## Funzioni
-- Collezione, doppioni e wishlist con riepilogo quantità e valore stimato della collezione.
-- Ricerca per nome, paese, anno, tema e note; filtri per paese e tema.
-- Ordinamento per data di inserimento, nome, anno e valore; vista griglia o lista.
-- Foto fronte e retro, scegliendo file o fotocamera del telefono, compresse sul dispositivo, con anteprima nel modulo.
-- Backup e ripristino JSON; esportazione CSV senza fotografie.
+- Collezione, doppioni e wishlist con riepilogo quantità e valore stimato; spostamento rapido tra categorie.
+- Ricerca per nome, paese, anno, tema e note; filtri per paese, tema e intervallo di anni.
+- Ordinamento per data di inserimento, nome, anno e valore; vista griglia o lista; inserimento consecutivo.
+- Foto fronte e retro da file o fotocamera, con anteprima e scheda dettaglio ingrandibile.
+- Backup e ripristino JSON con anteprima delle schede nuove/aggiornate e data dell’ultima esportazione; esportazione CSV senza fotografie.
 - Aggiornamenti automatici della PWA, versione visibile nell’intestazione e nel piè di pagina; popup con changelog solo quando una nuova versione è pronta da installare.
 
 ## Pubblicazione su GitHub Pages
