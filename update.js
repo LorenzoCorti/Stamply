@@ -1,21 +1,29 @@
 'use strict';
 (() => {
-  const VERSION_KEY = 'stamply-last-version';
-  const APP_VERSION = '1.2.0';
+  const APP_VERSION = '1.3.0';
   const CHECK_INTERVAL = 30 * 60 * 1000;
-  let currentVersion = null;
-  let updatePending = false;
+  const byId = id => document.getElementById(id);
+  let pendingWorker = null;
+  let pendingVersion = null;
+  let postponedVersion = null;
+  let installing = false;
   let reloading = false;
   let formDirty = false;
-  const byId = id => document.getElementById(id);
-  const form = byId('itemForm');
-  const news = byId('newsModal');
 
-  function showNews(info) {
-    currentVersion = info;
-    byId('headerVersion').textContent = 'v' + APP_VERSION;
-    byId('footerVersion').textContent = 'v' + APP_VERSION;
-    byId('newsVersion').textContent = `Versione ${info.version} · ${info.released}`;
+  function formIsOpen() { return !byId('itemModal').classList.contains('hidden'); }
+  function dialogIsOpen() { return !byId('backupModal').classList.contains('hidden'); }
+  function canShowPrompt() { return !formIsOpen() && !dialogIsOpen(); }
+
+  function closePrompt() {
+    byId('newsModal').classList.add('hidden');
+    document.body.style.overflow = document.querySelector('.modal:not(.hidden)') ? 'hidden' : '';
+  }
+
+  function showPrompt(info, worker) {
+    if (!worker || !canShowPrompt() || postponedVersion === info.version || installing) return;
+    pendingWorker = worker;
+    pendingVersion = info.version;
+    byId('newsVersion').textContent = `Versione ${info.version} · ${info.released || ''}`;
     const list = byId('newsItems');
     list.replaceChildren();
     for (const change of info.changes) {
@@ -23,90 +31,68 @@
       item.textContent = change;
       list.append(item);
     }
-    news.classList.remove('hidden');
+    byId('newsModal').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
   }
 
-  function closeNews() {
-    news.classList.add('hidden');
-    if (currentVersion) localStorage.setItem(VERSION_KEY, currentVersion.version);
-    document.body.style.overflow = document.querySelector('.modal:not(.hidden)') ? 'hidden' : '';
-    applyUpdateIfSafe();
-  }
-
-  function safeToReload() {
-    return !formDirty && byId('itemModal').classList.contains('hidden') &&
-      byId('backupModal').classList.contains('hidden') && news.classList.contains('hidden');
-  }
-
-  function applyUpdateIfSafe() {
-    if (!updatePending || !safeToReload() || reloading) return;
-    reloading = true;
-    location.reload();
-  }
-
   async function checkForUpdate() {
-    if (!('serviceWorker' in navigator) || !navigator.onLine) return;
+    if (!('serviceWorker' in navigator) || !navigator.onLine || installing) return;
     try {
-      const response = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (!registration || !navigator.serviceWorker.controller) return;
+      // Controlla la rete e prepara la nuova cache; l'installazione richiede il pulsante.
+      await registration.update();
+      const response = await fetch(`./version.json?check=${Date.now()}`, { cache: 'no-store' });
       if (!response.ok) return;
       const info = await response.json();
-      if (info.version !== APP_VERSION) {
-        updatePending = true;
-        byId('updateNotice').classList.remove('hidden');
-        const registration = await navigator.serviceWorker.getRegistration();
-        await registration?.update();
-      }
-    } catch (_) { /* La versione offline continua a funzionare. */ }
+      if (!info.version || !Array.isArray(info.changes) || info.version === APP_VERSION) return;
+      if (registration.waiting) showPrompt(info, registration.waiting);
+    } catch (_) { /* La versione installata continua a funzionare offline. */ }
   }
 
-  async function initialize() {
-    try {
-      const response = await fetch('./version.json', { cache: 'no-store' });
-      if (!response.ok) return;
-      const info = await response.json();
-      if (info.version !== APP_VERSION || !Array.isArray(info.changes)) { checkForUpdate(); return; }
-      currentVersion = info;
-      byId('headerVersion').textContent = 'v' + APP_VERSION;
-    byId('footerVersion').textContent = 'v' + APP_VERSION;
-      if (localStorage.getItem(VERSION_KEY) !== info.version) showNews(info);
-    } catch (_) { /* L'archivio rimane disponibile anche offline. */ }
+  function deferPrompt() {
+    postponedVersion = pendingVersion;
+    closePrompt();
   }
 
-  byId('whatsNewBtn').addEventListener('click', () => currentVersion && showNews(currentVersion));
-  byId('closeNews').addEventListener('click', closeNews);
-  byId('doneNews').addEventListener('click', closeNews);
-  news.addEventListener('click', event => { if (event.target === news) closeNews(); });
-  byId('updateNow').addEventListener('click', async () => {
-    if (!safeToReload()) { notify('Salva o chiudi la scheda prima di aggiornare'); return; }
-    const registration = await navigator.serviceWorker.getRegistration();
-    await registration?.update();
-    applyUpdateIfSafe();
+  byId('closeNews').addEventListener('click', deferPrompt);
+  byId('laterUpdate').addEventListener('click', deferPrompt);
+  byId('newsModal').addEventListener('click', event => {
+    if (event.target === byId('newsModal')) deferPrompt();
   });
-  form.addEventListener('input', () => { formDirty = true; });
-  form.addEventListener('change', () => { formDirty = true; });
-  form.addEventListener('submit', () => {
-    // La scheda è salvata in modo asincrono: attendiamo la chiusura del modulo.
-    const waitForSave = setInterval(() => {
-      if (!byId('itemModal').classList.contains('hidden')) return;
-      clearInterval(waitForSave);
-      formDirty = false;
-      applyUpdateIfSafe();
-    }, 500);
-    setTimeout(() => clearInterval(waitForSave), 30000);
+  byId('installUpdate').addEventListener('click', () => {
+    if (!pendingWorker || !canShowPrompt()) return;
+    installing = true;
+    byId('installUpdate').disabled = true;
+    byId('installUpdate').textContent = 'Installazione…';
+    pendingWorker.postMessage({ type: 'INSTALL_UPDATE' });
   });
-  document.querySelectorAll('#itemModal [data-close]').forEach(button => button.addEventListener('click', () => { formDirty = false; setTimeout(applyUpdateIfSafe, 0); }));
-  document.querySelectorAll('#backupModal [data-close]').forEach(button => button.addEventListener('click', () => setTimeout(applyUpdateIfSafe, 0)));
+
+  byId('itemForm').addEventListener('input', () => { formDirty = true; });
+  byId('itemForm').addEventListener('change', () => { formDirty = true; });
+  new MutationObserver(() => {
+    if (!formIsOpen()) formDirty = false;
+    if (canShowPrompt() && !formDirty && !installing) checkForUpdate();
+    if (canShowPrompt() && !formDirty && installing && !reloading && byId('newsModal').classList.contains('hidden')) {
+      reloading = true;
+      location.reload();
+    }
+  }).observe(byId('itemModal'), { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(() => { if (canShowPrompt()) checkForUpdate(); }).observe(byId('backupModal'), { attributes: true, attributeFilter: ['class'] });
+
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      updatePending = true;
-      byId('updateNotice').classList.remove('hidden');
-      applyUpdateIfSafe();
+      if (reloading) return;
+      installing = true;
+      closePrompt();
+      if (!formIsOpen() && !formDirty) {
+        reloading = true;
+        location.reload();
+      }
     });
+    navigator.serviceWorker.ready.then(checkForUpdate).catch(() => {});
   }
-  new MutationObserver(() => { if (byId('itemModal').classList.contains('hidden')) formDirty = false; applyUpdateIfSafe(); }).observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); });
   window.addEventListener('online', checkForUpdate);
   setInterval(checkForUpdate, CHECK_INTERVAL);
-  initialize();
 })();

@@ -1,9 +1,9 @@
 {
-  "version": "1.2.0",
+  "version": "1.3.0",
   "released": "2026-12-22",
   "changes": [
-    "Versione dell'app sempre visibile nell'intestazione e in fondo alla pagina.",
-    "Pulsante Novità per rileggere il changelog in qualsiasi momento.",
-    "Aggiornamento automatico della PWA, anche senza interrompere una scheda in compilazione."
+    "Il popup compare soltanto quando è disponibile un aggiornamento.",
+    "Il changelog si legge prima di scegliere Installa aggiornamento.",
+    "La versione installata resta sempre visibile nell'intestazione."
   ]
 }
